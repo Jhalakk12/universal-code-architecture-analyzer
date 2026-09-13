@@ -133,7 +133,7 @@ $$\text{BackEdge}(u, v) \iff (u, v) \in E_{call} \land v \in \text{RecursionStac
 ---
 
 <!--
-## 6. Live Demonstration & Defense Script (5-Minute Viva)
+## Live Demonstration & Defense Script (5-Minute Viva)
 
 Use this script during your major project evaluation defense:
 
