@@ -60,26 +60,26 @@ Polycode operates as four coordinated microservices:
 
 ## 3. Mathematical Formulations & Algorithmic Foundations
 
-### 4.1 Directed Code Graph Representation
+### 3.1 Directed Code Graph Representation
 A multi-language codebase is modeled as a directed multigraph $G = (V, E)$, where:
 - $V = V_{mod} \cup V_{cls} \cup V_{fn} \cup V_{var}$ represents the set of all code symbols.
 - $E = E_{call} \cup E_{member}$ represents directed invocations and containment relations.
 
-### 4.2 Afferent & Efferent Coupling
+### 3.2 Afferent & Efferent Coupling
 For any symbol node $v \in V$:
 - **Afferent Coupling ($C_a(v)$):** In-degree along call edges, representing upstream callers:
   $$C_a(v) = |\{u \in V \mid (u, v) \in E_{call}\}|$$
 - **Efferent Coupling ($C_e(v)$):** Out-degree along call edges, representing downstream dependencies:
   $$C_e(v) = |\{w \in V \mid (v, w) \in E_{call}\}|$$
 
-### 4.3 Transitive Blast Reachability
+### 3.3 Transitive Blast Reachability
 - **Upstream Callers at Risk (Breakage Impact):**
   $$Ancestors(v) = \{u \in V \mid u \rightsquigarrow v \text{ via } E_{call}\}$$
   *If the implementation or interface of $v$ changes, all nodes in $Ancestors(v)$ are in the direct breakage zone.*
 - **Downstream Callees (Dependencies):**
   $$Descendants(v) = \{w \in V \mid v \rightsquigarrow w \text{ via } E_{call}\}$$
 
-### 4.4 Quantitative Blast Risk Score ($Risk(v)$)
+### 3.4 Quantitative Blast Risk Score ($Risk(v)$)
 The architectural risk of modifying a symbol is normalized to a $0 - 100$ scale:
 $$Risk(v) = \min\Big(100, \max\big(5, 14 \cdot |Ancestors(v)| + 4 \cdot |Descendants(v)| + 12 \cdot |\text{Files}(v)| + 25 \cdot \text{Cycle}(v)\big)\Big)$$
 
@@ -92,7 +92,7 @@ Where:
   - `55 - 79`: **HIGH RISK** (Multi-module breaking blast radius)
   - `80 - 100`: **CRITICAL RISK** (Core architectural hub or recursive loop)
 
-### 4.5 Cycle Detection ($O(V + E)$ DFS)
+### 3.5 Cycle Detection ($O(V + E)$ DFS)
 Circular dependencies represent tight architectural coupling, deadlock risks, and recursion faults. Polycode runs a depth-first traversal with a recursion stack tracking back-edges in $O(|V| + |E|)$ time:
 $$\text{BackEdge}(u, v) \iff (u, v) \in E_{call} \land v \in \text{RecursionStack}$$
 
@@ -100,31 +100,31 @@ $$\text{BackEdge}(u, v) \iff (u, v) \in E_{call} \land v \in \text{RecursionStac
 
 ## 4. Core Platform Features
 
-### 1. Visual Blast Radius & Real-Time Cytoscape HUD
+### 4.1 Visual Blast Radius & Real-Time Cytoscape HUD
 - **Center Node:** Highlighted with electric blue glow (`#38bdf8`).
 - **Callers at Risk:** Upstream callers highlighted in neon orange (`#f97316`) with active arrows.
 - **Dependencies:** Downstream callees highlighted in emerald green (`#10b981`).
 - **Dimmed View:** Unaffected nodes and edges gracefully dim to $0.12$ opacity.
 - **Glassmorphic HUD Inspector:** Displays symbol metadata, animated 0–100 Risk Bar, metrics breakdown, and one-click focus.
 
-### 2. GraphRAG Code Intelligence
+### 4.2 GraphRAG Code Intelligence
 - Extracts targeted subgraphs (1–2 hop neighborhoods, circular cycles, and centrality scores) using NetworkX.
 - Feeds structured topological context to Groq LLM (`openai/gpt-oss-20b`), generating natural language architectural explanations and impact advice.
 - Connected directly to the Cytoscape graph via the **`💬 Ask Chatbot`** button.
 
-### 3. Automated Program Repair (APR) with Unified Git Diffs
+### 4.3 Automated Program Repair (APR) with Unified Git Diffs
 - Generates standards-compliant Unified Git Diffs (`.diff` / `.patch`).
 - High-contrast diff viewer with green `+` additions and red `-` deletions.
 - Actions: **`📋 Copy Diff`**, **`📥 Download Patch (.diff)`**, and **`⚡ Apply Fix`**.
 
-### 4. Executive KPI Health Dashboard
+### 4.4 Executive KPI Health Dashboard
 - Real-time 4-card metric suite at the top of the main panel:
   - 🛡️ **Maintainability Index:** Quantifies structural quality (e.g. `Grade A / B`).
   - 🔄 **Cyclic Coupling:** Tracks circular call loops and cross-file boundaries.
   - 🧹 **Dead Code Hygiene:** Quantifies unreferenced routines.
   - ⚡ **Automated Fix Coverage:** Number of 1-click Git patches ready to resolve.
 
-### 5. Advanced Visualization & Export Tools
+### 4.5 Advanced Visualization & Export Tools
 - **↺ Reset View & Stable FCoSE Layout:** Deterministic, physics-based compound layout (IEEE TVCG 2022) with 1-click camera re-centering, canvas auto-fit, and pinned coordinates.
 - **📷 Export PNG:** High-resolution ($2\times$) hardware canvas export with dark background for presentation slides.
 - **📥 Export Executive Report:** Instant Markdown evaluation audit report export covering all metrics.
