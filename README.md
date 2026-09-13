@@ -132,6 +132,7 @@ $$\text{BackEdge}(u, v) \iff (u, v) \in E_{call} \land v \in \text{RecursionStac
 
 ---
 
+<!--
 ## 6. Live Demonstration & Defense Script (5-Minute Viva)
 
 Use this script during your major project evaluation defense:
@@ -150,10 +151,11 @@ Use this script during your major project evaluation defense:
 
 - **Minute 4:00 – 5:00 (APR Diffs & Executive Report):**
   > *"Finally, Polycode doesn't just find issues; it fixes them. Below the graph, our Automated Program Repair engine provides color-coded unified Git diffs ready to copy or download as `.diff` patches. To conclude, we click `📥 Export Executive Report` to generate a comprehensive audit report of the entire codebase."*
+-->
 
 ---
 
-## 7. Prerequisites & Quickstart
+## 6. Prerequisites & Quickstart
 
 ### Prerequisites
 - **Python:** 3.10+
@@ -175,7 +177,7 @@ This automatically initializes all four microservices:
 
 ---
 
-## 8. Multi-Language Verification Matrix
+## 7. Multi-Language Verification Matrix
 
 Polycode has been benchmarked on real repositories across all 6 supported languages:
 
@@ -190,7 +192,7 @@ Polycode has been benchmarked on real repositories across all 6 supported langua
 
 ---
 
-## 9. Project Structure
+## 8. Project Structure
 
 ```
 polycode/
