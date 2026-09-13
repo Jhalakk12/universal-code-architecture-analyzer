@@ -1,9 +1,5 @@
 # Polycode — Universal Code Analysis & Automated Program Repair Platform
 
-> **Academic Coursework:** B.Tech Major Project (PRJ4904) · **Credits:** 5 Credits  
-> **Evaluation Rubric Coverage:** Continuous Evaluation (25%), Mid-Semester (25%), Project Report (10%), End-Semester Defense & Live Demonstration (40%)  
-> **Course Outcomes:** CO1 (Literature & Formulation), CO2 (System Architecture), CO3 (Multi-Language Implementation), CO4 (Validation & Defense)
-
 ---
 
 ## 1. Executive Summary & Abstract
@@ -224,4 +220,4 @@ polycode/
 
 ---
 
-*Polycode Universal Code Analysis Platform · Built for B.Tech Major Project PRJ4904.*
+*Universal Code Architecture Analysis & Automated Program Repair Platform.*
