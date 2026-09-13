@@ -13,9 +13,8 @@ By parsing source code into a standardized, language-agnostic Intermediate Repre
 4. **Automated Program Repair (APR)** generating valid Unified Git Diffs (`.diff` / `.patch`) with one-click resolution.
 5. **Automated Executive Reporting** exporting comprehensive architectural evaluation summaries.
 
----
-
-## 2. Course Outcomes (CO) Rubric Mapping
+<!--
+## Course Outcomes (CO) Rubric Mapping
 
 | Course Outcome | Academic Requirement | Polycode Implementation & Evidence |
 | :--- | :--- | :--- |
@@ -23,10 +22,11 @@ By parsing source code into a standardized, language-agnostic Intermediate Repre
 | **CO2: System Architecture & Algorithmic Design** | Formulate architectural models, graph algorithms, and coupling mathematics. | Designed a 4-tier distributed microservice pipeline; developed Afferent/Efferent coupling formulations, DFS cycle detection, and quantitative Risk Score metrics. |
 | **CO3: Implementation & Intelligence** | Multi-paradigm implementation, concurrency, and AI integration. | Built high-performance Rust graph engine (Rayon parallel processing, Axum HTTP), Python gRPC Tree-sitter parser, NetworkX GraphRAG engine, and Groq LLM integration. |
 | **CO4: Testing, Demonstration & Reporting** | Empirical validation, live demonstration, and technical documentation. | Verified on real-world multi-language repositories (766 nodes, 629 edges), built interactive Cytoscape UI with glassmorphic HUD, and 1-click executive report generator. |
+-->
 
 ---
 
-## 3. 4-Tier Distributed System Architecture
+## 2. 4-Tier Distributed System Architecture
 
 Polycode operates as four coordinated microservices:
 
@@ -58,7 +58,7 @@ Polycode operates as four coordinated microservices:
 
 ---
 
-## 4. Mathematical Formulations & Algorithmic Foundations
+## 3. Mathematical Formulations & Algorithmic Foundations
 
 ### 4.1 Directed Code Graph Representation
 A multi-language codebase is modeled as a directed multigraph $G = (V, E)$, where:
@@ -98,7 +98,7 @@ $$\text{BackEdge}(u, v) \iff (u, v) \in E_{call} \land v \in \text{RecursionStac
 
 ---
 
-## 5. Core Platform Features
+## 4. Core Platform Features
 
 ### 1. Visual Blast Radius & Real-Time Cytoscape HUD
 - **Center Node:** Highlighted with electric blue glow (`#38bdf8`).
@@ -155,7 +155,7 @@ Use this script during your major project evaluation defense:
 
 ---
 
-## 6. Prerequisites & Quickstart
+## 5. Prerequisites & Quickstart
 
 ### Prerequisites
 - **Python:** 3.10+
@@ -177,7 +177,7 @@ This automatically initializes all four microservices:
 
 ---
 
-## 7. Multi-Language Verification Matrix
+## 6. Multi-Language Verification Matrix
 
 Polycode has been benchmarked on real repositories across all 6 supported languages:
 
@@ -192,7 +192,7 @@ Polycode has been benchmarked on real repositories across all 6 supported langua
 
 ---
 
-## 8. Project Structure
+## 7. Project Structure
 
 ```
 polycode/
@@ -217,7 +217,7 @@ polycode/
 │   │   │   └── ChatBox.tsx           # GraphRAG chatbot interface & modal expand
 ├── start.bat               # 1-Click startup orchestrator for all 4 microservices
 ├── verify_system.bat       # 5-Second pre-demo system verification script
-└── README.md               # Academic Major Project Documentation
+└── README.md               # Universal Code Architecture Analyzer & AI Refactoring Platform Documentation
 ```
 
 ---
