@@ -8,12 +8,16 @@ interface Props {
   onResult: (result: AnalysisResult) => void;
   onLoading: (loading: boolean) => void;
   onError: (error: string | null) => void;
+  onOpenHistory?: () => void;
+  historyCount?: number;
 }
 
-export default function CodeInputPanel({ onResult, onLoading, onError }: Props) {
+export default function CodeInputPanel({ onResult, onLoading, onError, onOpenHistory, historyCount }: Props) {
   const [mode, setMode] = useState<Mode>("file");
   const [files, setFiles] = useState<File[]>([]);
   const [repoUrl, setRepoUrl] = useState("");
+  const [token, setToken] = useState("");
+  const [showToken, setShowToken] = useState(false);
 
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     if (!e.target.files) return;
@@ -43,10 +47,17 @@ export default function CodeInputPanel({ onResult, onLoading, onError }: Props) 
           onError("Please enter a repository URL.");
           return;
         }
+        const payload: Record<string, unknown> = {
+          url: repoUrl.trim(),
+          max_fixes: 10,
+        };
+        if (token.trim()) {
+          payload.token = token.trim();
+        }
         response = await fetch("/api/analyze/repo", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ url: repoUrl.trim(), max_fixes: 10 }),
+          body: JSON.stringify(payload),
         });
       }
 
@@ -65,7 +76,19 @@ export default function CodeInputPanel({ onResult, onLoading, onError }: Props) 
 
   return (
     <section>
-      <h3>Code Input</h3>
+      <div className="code-input-title-row">
+        <h3>Code Input</h3>
+        {onOpenHistory && (
+          <button
+            type="button"
+            className="btn-open-history"
+            onClick={onOpenHistory}
+            title="View Saved Repository Audits (CO2 Database)"
+          >
+            🕒 Audits {historyCount !== undefined && historyCount > 0 ? `(${historyCount})` : ""}
+          </button>
+        )}
+      </div>
 
       <div className="input-mode-toggle">
         <label className={`mode-option ${mode === "file" ? "active" : ""}`}>
@@ -99,6 +122,7 @@ export default function CodeInputPanel({ onResult, onLoading, onError }: Props) 
 
       {mode === "repo" && (
         <div className="repo-input-wrapper">
+          <label className="repo-input-label">Repository URL</label>
           <input
             className="repo-input"
             type="text"
@@ -106,6 +130,35 @@ export default function CodeInputPanel({ onResult, onLoading, onError }: Props) 
             value={repoUrl}
             onChange={(e) => setRepoUrl(e.target.value)}
           />
+
+          <div className="token-input-section">
+            <div className="token-label-row">
+              <label className="token-label">
+                🔒 Personal Access Token <span className="token-optional">(Optional · Private Repos)</span>
+              </label>
+              {token.length > 0 && (
+                <button
+                  type="button"
+                  className="btn-toggle-token-visibility"
+                  onClick={() => setShowToken(!showToken)}
+                  title={showToken ? "Mask token" : "Show token"}
+                >
+                  {showToken ? "🙈" : "👁️"}
+                </button>
+              )}
+            </div>
+            <input
+              className="repo-input token-input"
+              type={showToken ? "text" : "password"}
+              placeholder="ghp_... or github_pat_... (Read scope)"
+              value={token}
+              onChange={(e) => setToken(e.target.value)}
+              autoComplete="off"
+            />
+            <span className="token-helper-text">
+              Ephemeral & never stored. Required only for private or enterprise repos.
+            </span>
+          </div>
         </div>
       )}
 

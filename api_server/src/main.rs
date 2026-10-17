@@ -69,6 +69,8 @@ pub struct AnalysisResponse {
 #[derive(Deserialize)]
 struct RepoRequest {
     url: String,
+    #[serde(default)]
+    token: Option<String>,
     #[serde(default = "default_max_fixes")]
     max_fixes: usize,
 }
@@ -149,7 +151,8 @@ async fn analyze_repo(
     let tmp = tempfile::tempdir().context("Failed to create temp dir")?;
 
     info!("Cloning {}", req.url);
-    clone_repo(&req.url, tmp.path())?;
+    let auth_url = build_authenticated_url(&req.url, req.token.as_deref());
+    clone_repo(&auth_url, tmp.path())?;
 
     let files = find_source_files(tmp.path());
     info!("Found {} source files", files.len());
@@ -532,14 +535,32 @@ fn generate_fallback_diff(file_name: &str, line_number: i32, snippet: &str) -> S
 
 // ── Repo helpers (mirrored from module3/module4) ──────────────────────────────
 
+fn build_authenticated_url(url: &str, token: Option<&str>) -> String {
+    if let Some(tok) = token.map(|t| t.trim()).filter(|t| !t.is_empty()) {
+        if let Some(stripped) = url.strip_prefix("https://") {
+            let clean = if let Some(idx) = stripped.find('@') {
+                &stripped[idx + 1..]
+            } else {
+                stripped
+            };
+            return format!("https://x-access-token:{}@{}", tok, clean);
+        }
+    }
+    url.to_string()
+}
+
 fn clone_repo(url: &str, dest: &Path) -> Result<()> {
     let status = std::process::Command::new("git")
-        .args(["clone", "--depth", "1", url])
+        .env("GIT_TERMINAL_PROMPT", "0")
+        .args(["-c", "credential.helper=", "clone", "--depth", "1", url])
         .arg(dest)
         .status()
         .context("Failed to spawn `git clone`")?;
     if !status.success() {
-        anyhow::bail!("`git clone {}` failed (exit {:?})", url, status.code());
+        anyhow::bail!(
+            "Failed to clone repository (exit code {:?}). For private repositories, verify your GitHub Personal Access Token (PAT) has 'repo' or 'contents:read' permission.",
+            status.code()
+        );
     }
     Ok(())
 }

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import type { Suggestion, AnalysisStats } from "../types";
 
 interface Props {
@@ -8,18 +8,54 @@ interface Props {
 
 export default function FixSuggester({ suggestions, stats }: Props) {
   const [expanded, setExpanded] = useState<number | null>(null);
-  const [resolvedIds, setResolvedIds] = useState<Set<number>>(new Set());
   const [copiedId, setCopiedId] = useState<number | null>(null);
+
+  // Repository-specific persistent storage key
+  const storageKey = `polycode_audit_${stats.source || "default"}`;
+
+  // Load repo-specific audit state from browser localStorage on startup
+  const [resolvedMap, setResolvedMap] = useState<Record<number, string>>(() => {
+    try {
+      const saved = localStorage.getItem(`polycode_audit_${stats.source || "default"}`);
+      return saved ? JSON.parse(saved) : {};
+    } catch {
+      return {};
+    }
+  });
+
+  // Automatically switch audit state when analyzing a different repository
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(storageKey);
+      setResolvedMap(saved ? JSON.parse(saved) : {});
+    } catch {
+      setResolvedMap({});
+    }
+  }, [storageKey]);
+
+  const saveToStorage = (newMap: Record<number, string>) => {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(newMap));
+    } catch (err) {
+      console.warn("Failed to save audit history to localStorage:", err);
+    }
+  };
 
   const toggleResolved = (id: number, e: React.MouseEvent) => {
     e.stopPropagation();
-    setResolvedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) {
-        next.delete(id);
+    setResolvedMap((prev) => {
+      const next = { ...prev };
+      if (next[id]) {
+        delete next[id];
       } else {
-        next.add(id);
+        const now = new Date();
+        const formatted =
+          now.toLocaleDateString("en-US", { month: "short", day: "numeric" }) +
+          " at " +
+          now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true });
+        next[id] = formatted;
       }
+      saveToStorage(next);
       return next;
     });
   };
@@ -44,6 +80,32 @@ export default function FixSuggester({ suggestions, stats }: Props) {
     const a = document.createElement("a");
     a.href = url;
     a.download = `${s.function}_removal.patch`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  const downloadAllPatches = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const patches = suggestions.filter((s) => s.diff);
+    if (patches.length === 0) return;
+
+    const timestamp = new Date().toLocaleString();
+    const header = `# PolyCode Automated Program Repair (APR) Patch Bundle\n# Source: ${stats.source}\n# Generated: ${timestamp}\n# Total Patches: ${patches.length}\n# Apply with: git apply polycode_all_fixes.patch\n\n`;
+
+    const combinedDiffs = patches
+      .map((s, idx) => {
+        return `# ====================================================================\n# Patch ${idx + 1}/${patches.length}: ${s.function} (${s.file}:${s.line})\n# ====================================================================\n${s.diff}`;
+      })
+      .join("\n\n");
+
+    const fullContent = header + combinedDiffs + "\n";
+    const blob = new Blob([fullContent], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "polycode_all_fixes.patch";
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -82,18 +144,33 @@ export default function FixSuggester({ suggestions, stats }: Props) {
     );
   };
 
+  const currentResolvedCount = suggestions.filter((s) => Boolean(resolvedMap[s.id])).length;
+  const patchesWithDiffCount = suggestions.filter((s) => s.diff).length;
+
   return (
     <section className="fix-suggester">
-      <h2>Automated Program Repair (APR) & Fix Suggester</h2>
+      <div className="fix-suggester-title-row">
+        <h2>Automated Program Repair (APR) &amp; Fix Suggester</h2>
+        {patchesWithDiffCount > 0 && (
+          <button
+            type="button"
+            className="fix-btn-download-all"
+            onClick={downloadAllPatches}
+            title="Download all generated patches into a single polycode_all_fixes.patch file"
+          >
+            📦 Download All Patches ({patchesWithDiffCount})
+          </button>
+        )}
+      </div>
 
       <div className="fix-meta">
         <span>Source: <strong>{stats.source.replace(/https?:\/\/(github|gitlab)\.com\//, "")}</strong></span>
         <span>Files: <strong>{stats.files_parsed}</strong></span>
         <span>Findings: <strong>{stats.total_findings}</strong></span>
         <span>Showing: <strong>{suggestions.length}</strong></span>
-        {resolvedIds.size > 0 && (
+        {currentResolvedCount > 0 && (
           <span className="fix-resolved-count">
-            Resolved: <strong>{resolvedIds.size} / {suggestions.length}</strong>
+            Resolved: <strong>{currentResolvedCount} / {suggestions.length}</strong>
           </span>
         )}
       </div>
@@ -103,7 +180,8 @@ export default function FixSuggester({ suggestions, stats }: Props) {
       ) : (
         <div className="fix-list">
           {suggestions.map((s) => {
-            const isResolved = resolvedIds.has(s.id);
+            const resolvedTime = resolvedMap[s.id];
+            const isResolved = Boolean(resolvedTime);
             const isExpanded = expanded === s.id;
 
             return (
@@ -115,12 +193,26 @@ export default function FixSuggester({ suggestions, stats }: Props) {
                 <div className="fix-card-header">
                   <div className="fix-card-left">
                     <span className={`fix-badge ${isResolved ? "resolved-badge" : ""}`}>
-                      {isResolved ? "✓ RESOLVED" : "DEAD CODE"}
+                      {isResolved ? "✔ RESOLVED" : "DEAD CODE"}
                     </span>
-                    <span className={`fix-function ${isResolved ? "strikethrough" : ""}`}>
+                    <span
+                      className={`fix-function ${isResolved ? "strikethrough" : ""}`}
+                      title="Click to spotlight this function in the Architecture Graph"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        window.dispatchEvent(
+                          new CustomEvent("polycode:spotlight-node", { detail: { name: s.function } })
+                        );
+                      }}
+                    >
                       {s.function}
                     </span>
                     <span className="fix-line">line {s.line}</span>
+                    {isResolved && (
+                      <span className="fix-resolved-time-tag">
+                        ✔ Resolved {resolvedTime}
+                      </span>
+                    )}
                   </div>
 
                   <div className="fix-card-right">
@@ -138,26 +230,29 @@ export default function FixSuggester({ suggestions, stats }: Props) {
 
                     <div className="fix-actions-toolbar">
                       <button
+                        type="button"
                         className={`fix-action-btn fix-btn-apply ${isResolved ? "btn-unresolve" : ""}`}
                         onClick={(e) => toggleResolved(s.id, e)}
                       >
-                        {isResolved ? "↩ Reopen Finding" : "⚡ Apply Fix (Mark Resolved)"}
+                        {isResolved ? "↺ Reopen Finding" : "✔ Apply Fix (Mark Resolved)"}
                       </button>
 
                       {s.diff && (
                         <>
                           <button
+                            type="button"
                             className="fix-action-btn fix-btn-copy"
                             onClick={(e) => copyDiff(s, e)}
                           >
-                            {copiedId === s.id ? "✓ Copied!" : "📋 Copy Diff"}
+                            {copiedId === s.id ? "✔ Copied!" : "📋 Copy Diff"}
                           </button>
 
                           <button
+                            type="button"
                             className="fix-action-btn fix-btn-download"
                             onClick={(e) => downloadPatch(s, e)}
                           >
-                            📥 Download Patch (.diff)
+                            ⬇ Download Patch (.diff)
                           </button>
                         </>
                       )}

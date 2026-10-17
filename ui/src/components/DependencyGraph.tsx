@@ -57,6 +57,7 @@ export default function DependencyGraph({ ir }: { ir: IRGraph }) {
   const [chatToast, setChatToast] = useState<string | null>(null);
 
   const cyRef = useRef<cytoscape.Core | null>(null);
+  const [cyInstance, setCyInstance] = useState<cytoscape.Core | null>(null);
 
   const moduleNodes = useMemo(() => ir.nodes.filter(isSourceModule).filter(n => "Module" in n.node_type), [ir.nodes]);
   const otherNodes  = useMemo(() => ir.nodes.filter(n => !("Module" in n.node_type)), [ir.nodes]);
@@ -270,7 +271,7 @@ export default function DependencyGraph({ ir }: { ir: IRGraph }) {
       cy.off("tap", "node", handleTapNode);
       cy.off("tap", handleTapBg);
     };
-  }, []);
+  }, [cyInstance]);
 
   // Handle graph expand / collapse camera refit
   useEffect(() => {
@@ -327,16 +328,152 @@ export default function DependencyGraph({ ir }: { ir: IRGraph }) {
     setTimeout(() => setChatToast(null), 3500);
   };
 
+  // Listen for Chat-to-Graph & Cross-Component Spotlight events
+  useEffect(() => {
+    const handler = (e: Event) => {
+      const customEvent = e as CustomEvent<{ name: string }>;
+      const rawTarget = customEvent.detail?.name?.trim();
+      if (!rawTarget) return;
+
+      // Clean punctuation: quotes, backticks, brackets, parens, trailing colons
+      let cleanTarget = rawTarget.trim().replace(/^[\`\'\"\(\)\[\]\{\}]+|[\`\'\"\(\)\[\]\{\}\;\,]+$/g, "");
+      if (cleanTarget.includes(":") && !cleanTarget.startsWith("http")) {
+        cleanTarget = cleanTarget.split(":")[0].trim();
+      }
+      cleanTarget = cleanTarget.toLowerCase();
+      if (!cleanTarget) return;
+
+      // 1. Try finding a function or class first (exact match)
+      let matched = otherNodes.find(n => getLabel(n).toLowerCase() === cleanTarget);
+
+      // 2. Try finding a module / file container (exact filename or basename)
+      if (!matched) {
+        matched = moduleNodes.find(n => {
+          const lbl = getLabel(n).toLowerCase();
+          const fp = ((n.node_type as any).Module?.file_path ?? "").toLowerCase();
+          return lbl === cleanTarget || fp.endsWith(cleanTarget) || lbl.includes(cleanTarget);
+        });
+      }
+
+      // 3. Fallback: contains or prefix match on function/class
+      if (!matched) {
+        matched = otherNodes.find(n => {
+          const lbl = getLabel(n).toLowerCase();
+          return lbl.includes(cleanTarget) || cleanTarget.includes(lbl);
+        });
+      }
+
+      // 4. Token-based stem match (e.g. "cleanup_temp" -> matches "cleanup", "remove_item" -> "remove")
+      if (!matched) {
+        const tokens = cleanTarget.split(/[_.\-\s]+/).filter(t => t.length >= 3);
+        for (const token of tokens) {
+          matched =
+            otherNodes.find(n => getLabel(n).toLowerCase() === token) ||
+            otherNodes.find(n => getLabel(n).toLowerCase().startsWith(token));
+          if (matched) break;
+        }
+      }
+
+      // 5. File stem match (e.g. "p_manager.c" -> matches "manager.go", "manager.rs")
+      if (!matched) {
+        const fileBase = cleanTarget.replace(/\.[a-z0-9]+$/i, "");
+        const tokens = fileBase.split(/[_.\-\s]+/).filter(t => t.length >= 3);
+        for (const token of tokens) {
+          matched = moduleNodes.find(n => {
+            const lbl = getLabel(n).toLowerCase();
+            return lbl.includes(token);
+          });
+          if (matched) break;
+        }
+      }
+
+      if (matched) {
+        const isModule = "Module" in matched.node_type;
+        const cy = cyRef.current;
+
+        // Smoothly scroll the page to the Dependency Graph canvas
+        const graphEl = document.getElementById("dependency-graph-section");
+        if (graphEl) {
+          graphEl.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+
+        if (isModule) {
+          // If it's a file / module container box, zoom & fit that entire file box
+          setSelectedNodeId(null);
+          if (cy) {
+            const ele = cy.$id(matched.id);
+            if (ele.length > 0) {
+              cy.stop();
+              cy.animate({
+                fit: { eles: ele, padding: 60 },
+                duration: 500,
+                easing: "ease-out",
+              } as any);
+              ele.addClass("spotlight-active");
+              setTimeout(() => {
+                ele.removeClass("spotlight-active");
+              }, 3500);
+            }
+          }
+          const fileName = getLabel(matched);
+          setChatToast(`Spotlight: Focused on File "${fileName}"`);
+          setTimeout(() => setChatToast(null), 4000);
+        } else {
+          // Function or Class node
+          setSelectedNodeId(matched.id);
+
+          setTimeout(() => {
+            focusElement(matched.id, 1.8);
+          }, 80);
+
+          if (cy) {
+            const ele = cy.$id(matched.id);
+            ele.addClass("spotlight-active");
+            setTimeout(() => {
+              ele.removeClass("spotlight-active");
+            }, 3500);
+          }
+
+          const matchedName = getLabel(matched);
+          const matchedKind = getKind(matched);
+          const file = basename(matched.metadata?.file_path || "");
+          const isFuzzy = matchedName.toLowerCase() !== cleanTarget;
+          setChatToast(
+            isFuzzy
+              ? `Spotlight: Matched ${matchedKind} "${matchedName}" (closest to "${rawTarget}")`
+              : `Spotlight: Focused on ${matchedKind} "${matchedName}" ${file ? `(${file})` : ""}`
+          );
+          setTimeout(() => setChatToast(null), 4000);
+        }
+      } else {
+        setChatToast(`Symbol "${rawTarget}" not found in current architecture graph.`);
+        setTimeout(() => setChatToast(null), 3000);
+      }
+    };
+
+    window.addEventListener("polycode:spotlight-node", handler);
+    return () => window.removeEventListener("polycode:spotlight-node", handler);
+  }, [otherNodes, moduleNodes]);
+
   const handleResetView = () => {
     setSelectedNodeId(null);
-    const cy = cyRef.current;
+    const cy = cyRef.current || cyInstance;
     if (cy) {
       cy.stop();
-      cy.animate({
-        fit: { padding: 40 },
-        duration: 400,
-        easing: "ease-out",
-      } as any);
+      try {
+        const l = cy.layout({
+          ...layout,
+          fit: true,
+          padding: 40,
+        } as any);
+        l.run();
+      } catch {
+        cy.animate({
+          fit: { padding: 40 },
+          duration: 400,
+          easing: "ease-out",
+        } as any);
+      }
     }
   };
 
@@ -556,6 +693,40 @@ export default function DependencyGraph({ ir }: { ir: IRGraph }) {
     },
 
     // ── Blast Radius Center (Selected Node) ──────────────────────────────────
+    // Spotlight Focus (Chat-to-Graph)
+        // Module spotlight style
+    {
+      selector: 'node[kind = "Module"].spotlight-active',
+      style: {
+        "border-color": "#fbbf24",
+        "border-width": 3.5,
+        "border-style": "solid",
+        "border-opacity": 1,
+        color: "#fef08a",
+        "text-background-color": "#78350f",
+        "text-background-opacity": 0.95,
+      }
+    },
+{
+      selector: "node.spotlight-active",
+      style: {
+        "border-color": "#fbbf24",
+        "border-width": 5,
+        "border-style": "solid",
+        label: "data(label)",
+        color: "#fef08a",
+        "font-size": "13px",
+        "font-weight": "bold",
+        "text-background-color": "#78350f",
+        "text-background-opacity": 0.95,
+        "text-background-shape": "roundrectangle",
+        "text-background-padding": "5px",
+        "background-color": "#eab308",
+        width: 18,
+        height: 18,
+        "z-index": 1000,
+      }
+    },
     {
       selector: "node.blast-center",
       style: {
@@ -725,6 +896,34 @@ export default function DependencyGraph({ ir }: { ir: IRGraph }) {
     ...callEdges,
   ], [moduleElements, childElements, memberEdges, callEdges]);
 
+  // Stable key identifying dataset - triggers clean canvas layout when loading audits
+  const graphKey = useMemo(() => {
+    const fileIds = moduleNodes.map(m => m.id).sort().slice(0, 3).join("_");
+    return `graph_${moduleNodes.length}_${otherNodes.length}_${fileIds}`;
+  }, [moduleNodes, otherNodes.length]);
+
+  // Re-run layout and fit camera whenever elements change (e.g. loading an audit snapshot)
+  useEffect(() => {
+    const cy = cyRef.current || cyInstance;
+    if (!cy || elements.length === 0) return;
+
+    const timer = setTimeout(() => {
+      try {
+        cy.stop();
+        const l = cy.layout({
+          ...layout,
+          fit: true,
+          padding: 40,
+        } as any);
+        l.run();
+      } catch (err) {
+        console.warn("Cytoscape layout error:", err);
+      }
+    }, 60);
+
+    return () => clearTimeout(timer);
+  }, [cyInstance, elements, layout]);
+
   const fnCount    = otherNodes.filter(n => "Function" in n.node_type).length;
   const classCount = otherNodes.filter(n => "Class"    in n.node_type).length;
 
@@ -739,7 +938,7 @@ export default function DependencyGraph({ ir }: { ir: IRGraph }) {
   };
 
   return (
-    <div className={`graph-container ${isExpanded ? "expanded" : ""}`}>
+    <div id="dependency-graph-section" className={`graph-container ${isExpanded ? "expanded" : ""}`}>
       {/* Toast Alert */}
       {chatToast && (
         <div className="graph-toast">
@@ -940,6 +1139,7 @@ export default function DependencyGraph({ ir }: { ir: IRGraph }) {
 
       {/* Main Cytoscape Canvas */}
       <CytoscapeComponent
+        key={graphKey}
         elements={elements}
         layout={layout as any}
         stylesheet={stylesheet as any}
@@ -949,6 +1149,7 @@ export default function DependencyGraph({ ir }: { ir: IRGraph }) {
         maxZoom={4}
         cy={(cy: cytoscape.Core) => {
           cyRef.current = cy;
+          setCyInstance(cy);
         }}
       />
     </div>

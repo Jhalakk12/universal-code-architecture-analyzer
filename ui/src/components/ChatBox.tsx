@@ -122,6 +122,20 @@ export default function ChatBox({ result }: Props) {
     setMessages([{ id: 0, role: "bot", text: "Conversation cleared. Ready for your questions!" }]);
   };
 
+  const handleMessageClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    const target = e.target as HTMLElement;
+    const codeEl = target.closest("code");
+    if (codeEl) {
+      const rawText = codeEl.innerText.trim();
+      const symbol = rawText.replace(/[`()]/g, "").trim();
+      if (symbol) {
+        window.dispatchEvent(
+          new CustomEvent("polycode:spotlight-node", { detail: { name: symbol } })
+        );
+      }
+    }
+  };
+
   const renderContent = (isModal: boolean) => (
     <div className={`chatbox ${isModal ? "chatbox-modal-inner" : ""}`}>
       <div className="chatbox-header">
@@ -145,6 +159,10 @@ export default function ChatBox({ result }: Props) {
         </div>
       </div>
 
+      <div className="chatbox-spotlight-tip">
+        <span>💡 Click any <code>symbol</code> in chat to spotlight on Graph</span>
+      </div>
+
       <div className="chat-messages">
         {messages.map(m => (
           <div key={m.id} className={`chat-bubble ${m.role}`}>
@@ -152,6 +170,8 @@ export default function ChatBox({ result }: Props) {
               <div
                 className="markdown-body"
                 dangerouslySetInnerHTML={{ __html: marked.parse(m.text) as string }}
+                onClick={handleMessageClick}
+                title="Click any code symbol to spotlight on Cytoscape graph"
               />
             ) : (
               <span>{m.text}</span>

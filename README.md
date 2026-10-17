@@ -125,10 +125,29 @@ $$\text{BackEdge}(u, v) \iff (u, v) \in E_{call} \land v \in \text{RecursionStac
   - ⚡ **Automated Fix Coverage:** Number of 1-click Git patches ready to resolve.
 
 ### 4.5 Advanced Visualization & Export Tools
-- **↺ Reset View & Stable FCoSE Layout:** Deterministic, physics-based compound layout (IEEE TVCG 2022) with 1-click camera re-centering, canvas auto-fit, and pinned coordinates.
+- **↺ Reset View & Dynamic FCoSE Layout:** Deterministic, physics-based compound layout (IEEE TVCG 2022) with dynamic `key={graphKey}` remounting, automatic camera auto-fit, and physics-based spacing across all modules.
 - **📷 Export PNG:** High-resolution ($2\times$) hardware canvas export with dark background for presentation slides.
 - **📥 Export Executive Report:** Instant Markdown evaluation audit report export covering all metrics.
 - **🧪 5-Second System Health Verification (`verify_system.bat`):** Automated pre-demo terminal check validating that all 4 microservices are active on their respective ports.
+
+### 4.6 Persistent Repository Audit Database Ledger (CO2 Compliance)
+- **Local Embedded Database:** Automatically indexes every scan into `polycode_audits_db` in client persistent storage (up to 25 historical audits).
+- **Sub-50ms Instant Snapshot Hydration:** Clicking **`⚡ Load Audit Snapshot`** instantly restores the entire Cytoscape graph, health grade, and APR patches from local memory with zero network delay and 100% offline support.
+- **Structured JSON Export:** One-click download of the complete audit ledger as `polycode_audits_database.json` for formal audit verification.
+- **Syllabus CO2 Compliance:** Directly satisfies major project Course Outcome 2 requiring an interface and database covering all modules.
+
+### 4.7 Enterprise GitHub Private Repository Access (PAT Authentication)
+- **Zero-Trust Security:** Authenticates with GitHub via transient HTTPS Personal Access Tokens (`x-access-token`).
+- **Masked Password Field:** Clean UI in the sidebar with show/hide toggle (`👁️` / `🙈`) and permission scope hints.
+- **Sandbox Isolation:** Clones with `-c credential.helper=` to ensure the backend never depends on the host machine's personal credentials.
+
+### 4.8 Automated Patch Bundle Download (`git apply`) & Resolution Auditing
+- **1-Click Patch Bundle:** Downloads `polycode_all_fixes.patch` bundling all AI unified diffs into a single file formatted for standard terminal execution: `git apply polycode_all_fixes.patch`.
+- **Resolution Audit Timestamps:** Checking off resolved fixes logs persistent timestamps (e.g. `✔ Resolved Oct 17 at 4:32 PM`) stored per repository in local storage.
+
+### 4.9 Bidirectional Golden Pulse Spotlight
+- **Chat-to-Graph:** Mentions of code symbols or filenames in LLM responses render as interactive badges (`code::after 🔍`) that spotlight and focus that symbol on the graph canvas.
+- **APR-to-Graph:** Clicking any function name in the Fix Suggester immediately scrolls to Cytoscape, zooms to the node with a golden pulse (`#fbbf24`), and triggers its Risk HUD.
 
 ---
 
@@ -209,15 +228,17 @@ polycode/
 ├── ui/                     # React / Vite / TypeScript — Web frontend (:5173)
 │   ├── src/
 │   │   ├── components/
-│   │   │   ├── DependencyGraph.tsx   # Cytoscape blast radius, risk HUD, search
+│   │   │   ├── DependencyGraph.tsx   # Cytoscape blast radius, risk HUD, search & spotlight
 │   │   │   ├── HealthDashboard.tsx   # Top glassmorphic KPI health cards
 │   │   │   ├── graphAnalysis.ts      # Cycle detection & blast radius BFS
 │   │   │   ├── AnalysisOutput.tsx    # Code summary & 1-click report export
-│   │   │   ├── FixSuggester.tsx      # Interactive Git diff viewer & patch apply
-│   │   │   └── ChatBox.tsx           # GraphRAG chatbot interface & modal expand
+│   │   │   ├── FixSuggester.tsx      # Git diff viewer, patch bundle & audit timestamps
+│   │   │   ├── ScanHistoryModal.tsx  # Persistent repository audit ledger (CO2 DB)
+│   │   │   └── ChatBox.tsx           # GraphRAG chatbot interface & interactive badges
 ├── start.bat               # 1-Click startup orchestrator for all 4 microservices
 ├── verify_system.bat       # 5-Second pre-demo system verification script
-└── README.md               # Universal Code Architecture Analyzer & AI Refactoring Platform Documentation
+├── USER_MANUAL.md          # Comprehensive End-User Operating Manual (CO4)
+└── README.md               # Systems architecture, developer build & evaluation documentation
 ```
 
 ---

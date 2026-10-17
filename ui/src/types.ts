@@ -55,3 +55,16 @@ export interface AnalysisResult {
   suggestions: Suggestion[];
   stats: AnalysisStats;
 }
+
+export interface AuditRecord {
+  id: string;
+  source: string;
+  name: string;
+  timestamp: string;
+  filesCount: number;
+  findingsCount: number;
+  cyclesCount: number;
+  healthScore: number;
+  grade: string;
+  result: AnalysisResult;
+}
