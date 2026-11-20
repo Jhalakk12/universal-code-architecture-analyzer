@@ -12,7 +12,7 @@ start "Polycode - 1. Parser Server" powershell -NoExit -Command "$env:SSLKEYLOGF
 timeout /t 3 >nul
 
 echo [2/4] Starting API Server (Rust Backend :3000)...
-start "Polycode - 2. API Server" powershell -NoExit -Command "$env:GROQ_API_KEY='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'; cargo run -p api_server"
+start "Polycode - 2. API Server" powershell -NoExit -Command "cargo run -p api_server"
 
 timeout /t 2 >nul
 
