@@ -2,6 +2,12 @@
 title Polycode Platform Launcher
 cd /d "%~dp0"
 
+if exist .env (
+    for /f "usebackq tokens=1,* delims==" %%i in (".env") do (
+        if not "%%i"=="" set "%%i=%%j"
+    )
+)
+
 echo ===================================================
 echo           Starting Polycode Platform
 echo ===================================================
@@ -12,12 +18,12 @@ start "Polycode - 1. Parser Server" powershell -NoExit -Command "$env:SSLKEYLOGF
 timeout /t 3 >nul
 
 echo [2/4] Starting API Server (Rust Backend :3000)...
-start "Polycode - 2. API Server" powershell -NoExit -Command "cargo run -p api_server"
+start "Polycode - 2. API Server" powershell -NoExit -Command "$env:GROQ_API_KEY='%GROQ_API_KEY%'; cargo run -p api_server"
 
 timeout /t 2 >nul
 
 echo [3/4] Starting GraphRAG Chatbot Server (FastAPI :8080)...
-start "Polycode - 3. GraphRAG Chatbot" powershell -NoExit -Command "cd chatbot; python -m uvicorn main:app --port 8080 --reload"
+start "Polycode - 3. GraphRAG Chatbot" powershell -NoExit -Command "$env:GROQ_API_KEY='%GROQ_API_KEY%'; cd chatbot; python -m uvicorn main:app --port 8080 --reload"
 
 timeout /t 2 >nul
 
